@@ -3,6 +3,25 @@
 
 let ctx = null;
 let mediaEl = null;
+let mixWithMusic = true;
+
+/**
+ * true (default): beeps mix with the user's music, which keeps playing.
+ *   iOS "ambient" audio session; on iPhone the ring/silent switch mutes the beeps.
+ * false: beeps play even in silent mode, but iOS pauses other apps' music
+ *   ("playback" session plus a silent media clip).
+ */
+export function setMixWithMusic(on) {
+  mixWithMusic = !!on;
+  if (mixWithMusic && mediaEl) mediaEl.pause();
+  applyAudioSession();
+}
+
+function applyAudioSession() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = mixWithMusic ? 'ambient' : 'playback';
+  } catch { /* unsupported */ }
+}
 
 // A tiny silent WAV built in code (no file to download or cache).
 function silentWavUrl() {
@@ -22,25 +41,24 @@ function silentWavUrl() {
 }
 
 /**
- * Must be called from a user gesture (tap). On iOS this:
- *  - asks for the "playback" audio session so tones play even with the
- *    ring/silent switch on silent (Safari 17+),
- *  - plays a silent media clip, which does the same on older iOS,
- *  - creates/resumes the Web Audio context.
+ * Must be called from a user gesture (tap). It sets the audio session (see
+ * setMixWithMusic), creates/resumes the Web Audio context and, only when
+ * mixing is off, plays a silent media clip so older iOS ignores the silent
+ * switch. Web Audio beeps alone never take audio focus, so music keeps going.
  */
 export function unlockAudio() {
-  try {
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';
-  } catch { /* unsupported */ }
-  try {
-    if (!mediaEl) {
-      mediaEl = new Audio(silentWavUrl());
-      mediaEl.setAttribute('playsinline', '');
-      mediaEl.preload = 'auto';
-    }
-    const p = mediaEl.play();
-    if (p && p.catch) p.catch(() => {});
-  } catch { /* optional */ }
+  applyAudioSession();
+  if (!mixWithMusic) {
+    try {
+      if (!mediaEl) {
+        mediaEl = new Audio(silentWavUrl());
+        mediaEl.setAttribute('playsinline', '');
+        mediaEl.preload = 'auto';
+      }
+      const p = mediaEl.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch { /* optional */ }
+  }
   try {
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!AC) return;

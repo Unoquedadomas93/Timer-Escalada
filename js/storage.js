@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   vibrate: true,
   flash: true, // false = reduced flashing
   voice: false,
+  mixMusic: true, // beeps mix with the user's music instead of pausing it
   selectedId: null,
   // RONDAS tab: a simple rounds timer
   roundsTimer: { prepare: 10, work: 180, rest: 60, rounds: 5 },

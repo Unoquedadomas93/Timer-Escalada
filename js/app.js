@@ -5,11 +5,11 @@ import {
 } from './engine.js';
 import { loadStore, saveStore, newId, DEFAULT_SETTINGS } from './storage.js';
 import { defaultPresets, EMPTY_PRESET } from './presets.js';
-import { unlockAudio, resumeAudio, cue, speak } from './audio.js';
+import { unlockAudio, resumeAudio, cue, speak, setMixWithMusic } from './audio.js';
 import { keepAwake } from './keepawake.js';
 import { detectLang, makeT, LANGS } from './i18n.js';
 
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.4.1';
 const TICK_MS = 100;
 const MAX_MINUTES = 15;
 const MAX_DURATION = MAX_MINUTES * 60 + 59; // 15:59
@@ -607,6 +607,7 @@ function toggleRow(key, title, sub) {
   input.addEventListener('change', () => {
     store.settings[key] = input.checked;
     persist();
+    if (key === 'mixMusic') { setMixWithMusic(input.checked); unlockAudio(); }
     if (key === 'sound' && input.checked) { unlockAudio(); cue('tick', { sound: true, vibrate: false }); }
   });
   label.append(el('span', `dot ${key === 'sound' ? 'green' : key === 'flash' ? 'yellow' : 'blue'}`), text, input);
@@ -622,6 +623,7 @@ function renderMore() {
   const sound = el('ul', 'rows');
   sound.append(
     toggleRow('sound', t('sound'), t('sound_sub')),
+    toggleRow('mixMusic', t('mixMusic'), t('mixMusic_sub')),
     rowItem({
       dot: 'green', title: t('testSound'), sub: '', value: '',
       onClick: () => { unlockAudio(); cue('work', { sound: true, vibrate: store.settings.vibrate }); },
@@ -822,6 +824,7 @@ function registerServiceWorker() {
   }).catch(() => {});
 }
 
+setMixWithMusic(store.settings.mixMusic !== false);
 bind();
 applyI18n();
 history.replaceState({ view: 'app' }, '');

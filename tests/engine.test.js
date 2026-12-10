@@ -287,3 +287,20 @@ test('loud beep: full scale, never clips, 1050 Hz, no clicks', async () => {
   for (let i = 1; i < x.length; i++) if (x[i - 1] < 0 && x[i] >= 0) crossings++;
   assert.ok(Math.abs(crossings / 0.6 - 1050) < 5, `${crossings / 0.6} Hz`);
 });
+
+test('keep-awake: video fallback only when the Wake Lock cannot do the job', async () => {
+  const { iosVersion, needsVideoFallback } = await import('../js/keepawake.js');
+  assert.equal(iosVersion('Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'), 1803);
+  assert.equal(iosVersion('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.4 Safari/605.1.15'), 1804);
+  assert.equal(iosVersion('Mozilla/5.0 (Linux; Android 14)'), null);
+  // Android / desktop with Wake Lock: never the video
+  assert.equal(needsVideoFallback({ ios: false, standalone: true, version: null, hasWakeLock: true }), false);
+  // iOS Safari tab with Wake Lock: no video, so the user's music is not paused
+  assert.equal(needsVideoFallback({ ios: true, standalone: false, version: 1700, hasWakeLock: true }), false);
+  // iOS home-screen app: Wake Lock only keeps the screen on from 18.4
+  assert.equal(needsVideoFallback({ ios: true, standalone: true, version: 1803, hasWakeLock: true }), true);
+  assert.equal(needsVideoFallback({ ios: true, standalone: true, version: 1804, hasWakeLock: true }), false);
+  assert.equal(needsVideoFallback({ ios: true, standalone: true, version: 2600, hasWakeLock: true }), false);
+  // no Wake Lock at all: video
+  assert.equal(needsVideoFallback({ ios: true, standalone: false, version: 1600, hasWakeLock: false }), true);
+});
